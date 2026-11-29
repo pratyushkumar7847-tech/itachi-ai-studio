@@ -1,4 +1,4 @@
-# Itachi AI Studio (V82 — Modular GitHub Pages PWA)
+# Itachi AI Studio (V83 — Modular GitHub Pages PWA)
 
 Open, modular, client-side web application featuring multi-provider AI chat, Live WYSIWYG Video Editor, Reverse-Engineering Lab (`@rea` + GitHub reference check), Agent Workflow Log, and Reverse-Twin prototype generator.
 
