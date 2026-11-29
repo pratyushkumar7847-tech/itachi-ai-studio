@@ -1,4 +1,4 @@
-const CACHE_NAME = 'itachi-ai-v82-cache';
+const CACHE_NAME = 'itachi-ai-v83-cache';
 const CORE_ASSETS = [
   './',
   './index.html',
