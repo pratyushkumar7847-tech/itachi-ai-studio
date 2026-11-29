@@ -197,3 +197,68 @@
     }, 800);
   };
 })();
+/* ===== V83: OTP / CAPTCHA Human-in-the-Loop Pause-Resume ===== */
+(function () {
+  'use strict';
+
+  function showOtpPauseModal(reasonText, imgSrc) {
+    return new Promise((resolve) => {
+      let box = document.getElementById('itachiOtpPauseModal');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'itachiOtpPauseModal';
+        box.style.cssText = 'position:fixed;inset:0;z-index:99998;background:rgba(9,9,11,0.65);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:14px;font-family:system-ui,-apple-system,sans-serif;';
+        box.innerHTML = `
+          <div style="width:100%;max-width:420px;background:#ffffff;color:#09090b;border-radius:18px;border:1px solid #e4e4e7;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,0.3);">
+            <div style="font-size:14.5px;font-weight:800;color:#b45309;">⏸ Agent Paused — OTP / CAPTCHA</div>
+            <div id="itachiOtpReason" style="font-size:12.5px;color:#52525b;margin:6px 0 10px;line-height:1.45;"></div>
+            <img id="itachiOtpImg" style="display:none;width:100%;max-height:170px;object-fit:contain;border-radius:10px;border:1px solid #e4e4e7;margin-bottom:10px;" />
+            <input id="itachiOtpInput" type="text" placeholder="यहाँ OTP या कोड डालें..." style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #d4d4d8;border-radius:10px;font-size:14px;margin-bottom:10px;" />
+            <div style="display:flex;gap:8px;">
+              <button type="button" id="itachiOtpResumeBtn" style="flex:1;border:none;background:#16a34a;color:#fff;padding:10px;border-radius:10px;font-weight:700;cursor:pointer;">▶ Resume Agent</button>
+              <button type="button" id="itachiOtpCancelBtn" style="border:1px solid #d4d4d8;background:#f4f4f5;color:#18181b;padding:10px 12px;border-radius:10px;font-weight:700;cursor:pointer;">✕ Cancel</button>
+            </div>
+          </div>`;
+        document.body.appendChild(box);
+      }
+      document.getElementById('itachiOtpReason').textContent = reasonText || 'वेबसाइट पर OTP या CAPTCHA आया है। कोड डालकर Resume दबाएँ।';
+      const inp = document.getElementById('itachiOtpInput');
+      const img = document.getElementById('itachiOtpImg');
+      inp.value = '';
+      if (imgSrc) { img.src = imgSrc; img.style.display = 'block'; } else { img.style.display = 'none'; }
+      box.style.display = 'flex';
+      inp.focus();
+
+      const cleanup = (val) => { box.style.display = 'none'; resolve(val); };
+      document.getElementById('itachiOtpResumeBtn').onclick = () => cleanup(inp.value.trim());
+      document.getElementById('itachiOtpCancelBtn').onclick = () => cleanup(null);
+    });
+  }
+
+  window.itachiPauseForOtp = showOtpPauseModal;
+
+  function hookBrowserAction() {
+    if (typeof NEXA_TOOLS === 'undefined' || !NEXA_TOOLS.browser_action || NEXA_TOOLS.browser_action.__otpHooked) return;
+    const orig = NEXA_TOOLS.browser_action;
+    const wrapped = async function (args) {
+      const res = await orig.call(this, args);
+      const txt = String((res && res.data) || '').toLowerCase();
+      const hit = ['enter otp', 'verification code', 'captcha', 'recaptcha', 'verify you are human', '2fa'].find((k) => txt.includes(k));
+      if (res && res.ok && hit) {
+        if (typeof window.itachiLiveStep === 'function') {
+          window.itachiLiveStep(`⏸ "${hit}" मिला — आपके OTP का इंतज़ार...`, 'running');
+        }
+        const userOtp = await showOtpPauseModal(`पेज पर "${hit}" दिखा है। अपना OTP डालकर Resume दबाएँ।`, null);
+        if (userOtp) {
+          res.data += `\n\n[USER_PROVIDED_OTP]: ${userOtp} (Use browser_action "type" to enter this OTP and continue)`;
+        }
+      }
+      return res;
+    };
+    wrapped.__otpHooked = true;
+    NEXA_TOOLS.browser_action = wrapped;
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hookBrowserAction);
+  else hookBrowserAction();
+})();
