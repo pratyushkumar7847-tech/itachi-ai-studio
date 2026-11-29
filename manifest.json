@@ -1,0 +1,10 @@
+{
+  "name": "Itachi AI Studio",
+  "short_name": "Itachi AI",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#09090b",
+  "description": "Modular, client-side multi-provider AI chat, live video editor, and reverse-engineering workbench."
+}
